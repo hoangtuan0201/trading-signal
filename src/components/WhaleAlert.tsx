@@ -14,20 +14,26 @@ interface WhaleTrade {
 
 export default function WhaleAlert() {
   const [trades, setTrades] = useState<WhaleTrade[]>([]);
-  const [minBtc, setMinBtc] = useState<number>(1.5); // Minimum BTC to trigger whale alert
+  const [minBtc, setMinBtc] = useState<number>(0.5); // Default to 0.5 BTC (~$35k) for faster live updates
   const [whaleBuyVolume, setWhaleBuyVolume] = useState<number>(0);
   const [whaleSellVolume, setWhaleSellVolume] = useState<number>(0);
-  const [isConnected, setIsConnected] = useState<boolean>(true);
+  const [isConnected, setIsConnected] = useState<boolean>(false);
   
   const totalVolume = whaleBuyVolume + whaleSellVolume;
   const buyRatio = totalVolume > 0 ? (whaleBuyVolume / totalVolume) * 100 : 50;
 
   useEffect(() => {
+    let isMounted = true;
     let ws: WebSocket | null = null;
     let reconnectTimeout: NodeJS.Timeout;
 
     const connect = () => {
+      if (!isMounted) return;
       ws = new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@trade");
+
+      ws.onopen = () => {
+        if (isMounted) setIsConnected(true);
+      };
 
       ws.onmessage = (event) => {
         try {
@@ -51,17 +57,22 @@ export default function WhaleAlert() {
               isBuy,
             };
 
-            // Update trades log
-            setTrades((prev) => [newTrade, ...prev.slice(0, 19)]);
+            if (isMounted) {
+              // Update trades log while avoiding duplicate entries
+              setTrades((prev) => {
+                if (prev.some((t) => t.id === newTrade.id)) return prev;
+                return [newTrade, ...prev.slice(0, 19)];
+              });
 
-            // Update whale session volume stats
-            if (isBuy) {
-              setWhaleBuyVolume((v) => v + total);
-            } else {
-              setWhaleSellVolume((v) => v + total);
+              // Update whale session volume stats
+              if (isBuy) {
+                setWhaleBuyVolume((v) => v + total);
+              } else {
+                setWhaleSellVolume((v) => v + total);
+              }
             }
           }
-          setIsConnected(true);
+          if (isMounted) setIsConnected(true);
         } catch (e) {
           console.error("Error processing trade message:", e);
         }
@@ -69,18 +80,21 @@ export default function WhaleAlert() {
 
       ws.onerror = (e) => {
         console.error("WhaleAlert WebSocket error:", e);
-        setIsConnected(false);
+        if (isMounted) setIsConnected(false);
       };
 
       ws.onclose = () => {
-        setIsConnected(false);
-        reconnectTimeout = setTimeout(connect, 3000);
+        if (isMounted) {
+          setIsConnected(false);
+          reconnectTimeout = setTimeout(connect, 3000);
+        }
       };
     };
 
     connect();
 
     return () => {
+      isMounted = false;
       if (ws) ws.close();
       clearTimeout(reconnectTimeout);
     };
@@ -99,6 +113,18 @@ export default function WhaleAlert() {
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <ShieldAlert size={18} style={{ color: "var(--warning-color)" }} />
           <span style={{ fontWeight: 600, fontSize: "1rem" }}>Cảnh Báo Cá Voi (Whale Alerts)</span>
+          <span
+            style={{
+              width: "6px",
+              height: "6px",
+              borderRadius: "50%",
+              background: isConnected ? "var(--long-color)" : "var(--short-color)",
+              boxShadow: isConnected ? `0 0 6px var(${isConnected ? "--long-color" : "--short-color"})` : "none",
+              display: "inline-block",
+              transition: "all 0.3s ease",
+            }}
+            title={isConnected ? "WebSocket Connected" : "Disconnected"}
+          />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Ngưỡng lọc:</label>
