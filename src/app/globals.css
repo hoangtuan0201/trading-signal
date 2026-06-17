@@ -1,0 +1,166 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --bg-color: #08090c;
+  --panel-bg: rgba(17, 20, 28, 0.7);
+  --panel-bg-solid: #11141c;
+  --border-color: rgba(255, 255, 255, 0.06);
+  --border-color-glow: rgba(0, 255, 178, 0.15);
+  
+  --long-color: #00ffaa;
+  --long-bg-glow: rgba(0, 255, 170, 0.1);
+  --long-border-glow: rgba(0, 255, 170, 0.3);
+  
+  --short-color: #ff3366;
+  --short-bg-glow: rgba(255, 51, 102, 0.1);
+  --short-border-glow: rgba(255, 51, 102, 0.3);
+  
+  --warning-color: #ffaa00;
+  --text-primary: #f1f3f9;
+  --text-secondary: #9098b1;
+  --text-muted: #535a70;
+  
+  --glow-shadow-long: 0 0 20px rgba(0, 255, 170, 0.25);
+  --glow-shadow-short: 0 0 20px rgba(255, 51, 102, 0.25);
+  
+  --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  min-height: 100vh;
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(130, 80, 223, 0.05) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(0, 255, 170, 0.03) 0%, transparent 40%);
+  background-attachment: fixed;
+}
+
+/* Glassmorphism Styles */
+.glass-panel {
+  background: var(--panel-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 20px;
+  transition: all 0.3s ease;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.glass-panel:hover {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--text-muted);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* Status Badges */
+.badge-long {
+  background-color: var(--long-bg-glow);
+  color: var(--long-color);
+  border: 1px solid var(--long-border-glow);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.badge-short {
+  background-color: var(--short-bg-glow);
+  color: var(--short-color);
+  border: 1px solid var(--short-border-glow);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Neon Glow Animations */
+@keyframes pulse-long {
+  0% {
+    box-shadow: 0 0 5px rgba(0, 255, 170, 0.2);
+    border-color: var(--long-border-glow);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(0, 255, 170, 0.5);
+    border-color: var(--long-color);
+  }
+  100% {
+    box-shadow: 0 0 5px rgba(0, 255, 170, 0.2);
+    border-color: var(--long-border-glow);
+  }
+}
+
+@keyframes pulse-short {
+  0% {
+    box-shadow: 0 0 5px rgba(255, 51, 102, 0.2);
+    border-color: var(--short-border-glow);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(255, 51, 102, 0.5);
+    border-color: var(--short-color);
+  }
+  100% {
+    box-shadow: 0 0 5px rgba(255, 51, 102, 0.2);
+    border-color: var(--short-border-glow);
+  }
+}
+
+.signal-active-long {
+  animation: pulse-long 2s infinite;
+}
+
+.signal-active-short {
+  animation: pulse-short 2s infinite;
+}
+
+/* Animations for trade alerts */
+@keyframes slide-in-trade {
+  from {
+    transform: translateX(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in-trade 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
