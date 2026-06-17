@@ -193,7 +193,7 @@ export default function Home() {
 
               {/* Signal Panel */}
               <div style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}>
-                <SignalCard candles={candles} />
+                <SignalCard candles={candles} timeframe={timeframe} />
               </div>
             </div>
 

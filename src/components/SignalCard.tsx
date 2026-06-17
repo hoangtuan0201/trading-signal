@@ -3,15 +3,16 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Bell, BellOff, Info, ArrowUpCircle, ArrowDownCircle, AlertTriangle } from "lucide-react";
 import { Candle } from "./LiveChart";
-import { calculateEMA, calculateRSI, calculateBollingerBands, calculateMACD } from "@/utils/indicators";
+import { calculateEMA, calculateRSI, calculateBollingerBands, calculateMACD, calculateATR } from "@/utils/indicators";
 
 interface SignalCardProps {
   candles: Candle[];
+  timeframe?: "1m" | "5m" | "15m" | "1h";
 }
 
 export type TradeSignal = "STRONG_LONG" | "LONG" | "NEUTRAL" | "SHORT" | "STRONG_SHORT";
 
-export default function SignalCard({ candles }: SignalCardProps) {
+export default function SignalCard({ candles, timeframe = "1m" }: SignalCardProps) {
   const [rsi, setRsi] = useState<number>(50);
   const [macd, setMacd] = useState<{ macd: number; signal: number; hist: number }>({ macd: 0, signal: 0, hist: 0 });
   const [bb, setBb] = useState<{ upper: number; middle: number; lower: number }>({ upper: 0, middle: 0, lower: 0 });
@@ -184,20 +185,41 @@ export default function SignalCard({ candles }: SignalCardProps) {
     let calculatedSL = 0;
     let calculatedTP = 0;
 
-    if (newSignal === "STRONG_LONG" || newSignal === "LONG") {
-      const lowerLimit = currentBbLower > 0 ? currentBbLower : currentPrice * 0.99;
-      // SL: Bollinger Lower Band or -1.5% max
-      calculatedSL = Math.max(lowerLimit, currentPrice * 0.985);
-      const risk = currentPrice - calculatedSL;
-      // TP: Risk-to-Reward ratio 1:1.5
-      calculatedTP = currentPrice + risk * 1.5;
-    } else if (newSignal === "STRONG_SHORT" || newSignal === "SHORT") {
-      const upperLimit = currentBbUpper > 0 ? currentBbUpper : currentPrice * 1.01;
-      // SL: Bollinger Upper Band or +1.5% max
-      calculatedSL = Math.min(upperLimit, currentPrice * 1.015);
-      const risk = calculatedSL - currentPrice;
-      // TP: Risk-to-Reward ratio 1:1.5
-      calculatedTP = currentPrice - risk * 1.5;
+    if (newSignal !== "NEUTRAL") {
+      // Calculate ATR (14)
+      const atrValues = calculateATR(candles, 14);
+      const currentAtr = atrValues[lastIdx] || currentPrice * 0.005; // fallback to 0.5% if ATR is 0
+      
+      // Define timeframe-specific min/max SL percentages
+      let minSLPercent = 0.005; // 0.5% (default for 1m)
+      let maxSLPercent = 0.015; // 1.5%
+      
+      if (timeframe === "5m") {
+        minSLPercent = 0.008; // 0.8%
+        maxSLPercent = 0.025; // 2.5%
+      } else if (timeframe === "15m") {
+        minSLPercent = 0.012; // 1.2%
+        maxSLPercent = 0.035; // 3.5%
+      } else if (timeframe === "1h") {
+        minSLPercent = 0.02;  // 2.0%
+        maxSLPercent = 0.06;  // 6.0%
+      }
+      
+      // Base SL distance = 2.0 * ATR
+      let slDistance = 2.0 * currentAtr;
+      
+      // Constrain SL distance using min/max percentages of entry price
+      const minSLDistance = currentPrice * minSLPercent;
+      const maxSLDistance = currentPrice * maxSLPercent;
+      slDistance = Math.min(Math.max(slDistance, minSLDistance), maxSLDistance);
+      
+      if (newSignal === "STRONG_LONG" || newSignal === "LONG") {
+        calculatedSL = currentPrice - slDistance;
+        calculatedTP = currentPrice + slDistance * 1.5; // Risk-to-Reward 1:1.5
+      } else if (newSignal === "STRONG_SHORT" || newSignal === "SHORT") {
+        calculatedSL = currentPrice + slDistance;
+        calculatedTP = currentPrice - slDistance * 1.5; // Risk-to-Reward 1:1.5
+      }
     }
 
     if (newSignal !== "NEUTRAL") {
@@ -452,7 +474,7 @@ export default function SignalCard({ candles }: SignalCardProps) {
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", background: "rgba(255,255,255,0.01)", padding: "10px", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.02)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "0.75rem", color: "var(--text-secondary)", marginBottom: "4px" }}>
           <Info size={12} />
-          <span>Thông số chỉ báo (1m timeframe):</span>
+          <span>Thông số chỉ báo ({timeframe} timeframe):</span>
         </div>
         
         {/* Row: RSI */}

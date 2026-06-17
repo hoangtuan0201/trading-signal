@@ -138,3 +138,44 @@ export function calculateMACD(data: number[]): MACDResult {
   
   return { macdLine, signalLine, histogram };
 }
+
+// Average True Range (ATR)
+export function calculateATR(
+  candles: { high: number; low: number; close: number }[],
+  period: number = 14
+): number[] {
+  if (candles.length <= period) return new Array(candles.length).fill(0);
+  
+  const tr: number[] = new Array(candles.length).fill(0);
+  
+  // First TR value is high - low
+  tr[0] = candles[0].high - candles[0].low;
+  
+  for (let i = 1; i < candles.length; i++) {
+    const highLow = candles[i].high - candles[i].low;
+    const highClosePrev = Math.abs(candles[i].high - candles[i - 1].close);
+    const lowClosePrev = Math.abs(candles[i].low - candles[i - 1].close);
+    tr[i] = Math.max(highLow, highClosePrev, lowClosePrev);
+  }
+  
+  const atr: number[] = new Array(candles.length).fill(0);
+  
+  // Initial ATR value is SMA of TR
+  let sum = 0;
+  for (let i = 0; i < period; i++) {
+    sum += tr[i];
+  }
+  atr[period - 1] = sum / period;
+  
+  // Wilder's smoothing formula: ATR_i = (ATR_{i-1} * (period - 1) + TR_i) / period
+  for (let i = period; i < candles.length; i++) {
+    atr[i] = (atr[i - 1] * (period - 1) + tr[i]) / period;
+  }
+  
+  // Fill initial items for consistency
+  for (let i = 0; i < period - 1; i++) {
+    atr[i] = tr[i];
+  }
+  
+  return atr;
+}
